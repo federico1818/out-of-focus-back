@@ -1,17 +1,29 @@
 {
-  "name": "app",
+  "name": "out-of-focus-back",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Out of Focus backend API & real-time Speech-to-Text streaming service",
+  "main": "dist/server.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "dependencies": {
+    "@google-cloud/speech": "^6.7.1",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "ws": "^8.18.1"
+  },
   "devDependencies": {
+    "@types/express": "^5.0.1",
     "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.1",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }
