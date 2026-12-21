@@ -14,10 +14,16 @@ const CORS_ORIGINS = (process.env['CORS_ORIGINS'] ?? '')
 const app = express()
 
 app.disable('x-powered-by')
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+
+    const origin = req.header('origin')
+    if (origin && CORS_ORIGINS.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin)
+    }
+
     next()
 })
 
