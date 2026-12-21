@@ -2,15 +2,19 @@ import { Router } from 'express'
 import { OAuth2Client } from 'google-auth-library'
 import {
     ADMIN_EMAIL,
+    FRONTEND_URL,
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
     GOOGLE_REDIRECT_URI,
+    IS_PRODUCTION,
+    JWT_SECRET,
 } from '../config/env.js'
 import { validateQuery } from '../middlewares/validate.js'
 import {
     googleCallbackQuerySchema,
     type GoogleCallbackQuery,
 } from '../requests/googleCallback.request.js'
+import { AuthCookie } from './AuthCookie.js'
 
 const oauthClient = new OAuth2Client(
     GOOGLE_CLIENT_ID,
@@ -18,8 +22,10 @@ const oauthClient = new OAuth2Client(
     GOOGLE_REDIRECT_URI,
 )
 
+export const authCookie = new AuthCookie(JWT_SECRET, IS_PRODUCTION)
 export const router = Router()
 
+// TODO(security): Add OAuth state CSRF validation, PKCE, and rate limiting.
 router.get('/google', (_req, res) => {
     const url = oauthClient.generateAuthUrl({
         scope: ['openid', 'email'],
@@ -38,8 +44,7 @@ router.get(
         try {
             const { tokens } = await oauthClient.getToken(code)
             if (!tokens.id_token) {
-                console.log('failed')
-                res.status(401).send('failed')
+                res.redirect(`${FRONTEND_URL}/admin?error=auth_failed`)
                 return
             }
 
@@ -54,17 +59,16 @@ router.get(
                 payload?.email_verified === true &&
                 payload.email === ADMIN_EMAIL
 
-            if (!isAuthorized) {
-                console.log('failed')
-                res.status(403).send('failed')
+            if (!isAuthorized || !payload?.email) {
+                authCookie.clear(res)
+                res.redirect(`${FRONTEND_URL}/admin?error=unauthorized`)
                 return
             }
 
-            console.log('success')
-            res.send('success')
+            await authCookie.set(res, payload.email)
+            res.redirect(`${FRONTEND_URL}/admin`)
         } catch {
-            console.log('failed')
-            res.status(401).send('failed')
+            res.redirect(`${FRONTEND_URL}/admin?error=auth_failed`)
         }
     },
 )
