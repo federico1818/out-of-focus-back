@@ -2,6 +2,7 @@ import 'dotenv/config'
 import express from 'express'
 import { createServer } from 'node:http'
 import { WebSocketServer } from 'ws'
+import { router as googleAuthRouter } from './auth/google.js'
 
 const HOST = process.env['HOST']
 const PORT = Number(process.env['PORT'])
@@ -19,6 +20,8 @@ app.use((_req, res, next) => {
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
     next()
 })
+
+app.use('/auth', googleAuthRouter)
 
 const server = createServer(app)
 
